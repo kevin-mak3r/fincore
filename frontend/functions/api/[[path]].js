@@ -10,7 +10,14 @@ export async function onRequest({ request, env }) {
     !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)
   )
     return fail(405);
+  const secret = env.FINCORE_PROXY_SECRET;
+  if (typeof secret !== "string" || !/^[0-9a-f]{64}$/.test(secret))
+    return fail(503);
+  const client = request.headers.get("CF-Connecting-IP");
+  if (!client || !/^[0-9a-fA-F:.]{2,45}$/.test(client)) return fail(403);
   const headers = new Headers();
+  headers.set("X-FinCore-Proxy", secret);
+  headers.set("X-FinCore-Client", client);
   for (const name of [
     "Accept",
     "Content-Type",

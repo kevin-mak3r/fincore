@@ -4,3 +4,6 @@ SPRING_DATASOURCE_USERNAME=
 SPRING_DATASOURCE_PASSWORD=
 # Only in the production environment of Pages Functions
 FINCORE_API_ORIGIN=https://REPLACE.onrender.com
+
+# Same secret in the protected Render and Pages environments. Never use a VITE_ variable.
+FINCORE_PROXY_SECRET=

@@ -14,13 +14,21 @@ flowchart LR
 
 React sigue usando rutas relativas. La función recibe la sesión en el origen de Pages, reenvía únicamente la cookie JSESSIONID y conserva el encabezado CSRF y la clave de idempotencia. Rechaza escrituras desde otros orígenes y redirecciones del servidor. Las respuestas del proxy llevan no-store. No se abre CORS global ni se desactiva CSRF.
 
+## Autenticación del proxy
+
+El perfil `render` requiere `FINCORE_PROXY_SECRET`, un valor aleatorio de 32 bytes codificado en 64 caracteres hexadecimales en minúsculas. Generarlo con un gestor de secretos y configurar el mismo valor en los secretos del backend y de la función de Pages. No añadirlo a React, al repositorio, a capturas ni a entornos de vista previa. Al rotarlo, actualizar ambos extremos en una ventana controlada. Una discrepancia interrumpe las solicitudes.
+
+Pages crea cabeceras nuevas para cada petición. Solo toma la IP del encabezado de entrada que proporciona Cloudflare. El filtro Java comprueba el secreto antes de usar la IP para separar los límites de inicio de sesión y registro. El contador está en memoria y se reinicia con cada instancia. La comprobación GET de `/actuator/health/readiness` permanece disponible sin el secreto para el balanceador. La sesión del usuario y CSRF siguen siendo obligatorios donde corresponda.
+
+El perfil activa cookies seguras, limita Tomcat y el pool y expone solo salud en Actuator. El Blueprint ajusta la JVM a un procesador visible, GC serial, compilación de nivel 1 y heap máximo de 192 MiB. El límite de heap no incluye el resto de la memoria nativa. Usar el perfil solo detrás del proxy con HTTPS. Compose local sigue usando la configuración de desarrollo.
+
 ## Neon
 
 Preparar en el futuro una base exclusiva de demostración y un rol limitado a esa base con permisos para las migraciones Flyway. Usar el endpoint **directo** sin el sufijo pooler. El nombre de base y el host deben coincidir con el proyecto. La [plantilla de valores](../infra/cloud/settings.example) utiliza el almacén de confianza de Java, validación de host y canal autenticado. No guardar la contraseña en la URL, en Git ni en variables VITE. Validar en un entorno autorizado que el certificado y el controlador admitan esa configuración. No degradar TLS ante un fallo.
 
 ## Render
 
-El [Blueprint](../infra/cloud/render.yaml) describe un servicio Docker con contexto backend, puerto 8080 y activación automática de despliegues deshabilitada. Una primera creación o sincronización podría iniciar el servicio. No conectarlo como paso de validación. Las tres variables SPRING_DATASOURCE se suministran en el entorno protegido del servidor. No copiar el .env de Docker. No hay claves de administrador ni de demostración preconfiguradas. El pool tiene un máximo de cuatro conexiones y un mínimo de cero inactivas. Revisar consumo de memoria y tiempo de arranque en el plan elegido.
+El [Blueprint](../infra/cloud/render.yaml) describe un servicio Docker con contexto backend, puerto 8080 y activación automática de despliegues deshabilitada. Una primera creación o sincronización podría iniciar el servicio. No conectarlo como paso de validación. Las credenciales de conexión y el secreto del proxy se suministran en el entorno protegido del servidor. No copiar el .env de Docker. No hay claves de administrador ni de demostración preconfiguradas. El pool tiene un máximo de cuatro conexiones y un mínimo de cero inactivas. Revisar consumo de memoria y tiempo de arranque en el plan elegido.
 
 ## Cloudflare Pages
 
@@ -38,7 +46,7 @@ No configurar la variable en previsualizaciones no confiables. La función depen
 ## Comprobaciones antes de una futura publicación
 
 - Probar con base desechable el arranque Flyway, la disponibilidad, registro, inicio de sesión, CSRF, reintento, CSV y cierre de sesión bajo HTTPS.
-- Revisar acceso directo a la URL pública de Render. La función de Pages no convierte el backend en privado. Diseñar una restricción de origen antes de exponer una demo y comprobar los límites por cliente detrás del proxy.
+- Revisar acceso directo a la URL pública de Render. La función de Pages no convierte el backend en privado. Verificar el rechazo de accesos sin autenticación de proxy y los límites por cliente en el entorno real. El secreto protege la aplicación pero no sustituye una red privada.
 - Verificar el comportamiento al suspender el servicio. Las sesiones en memoria pueden caducar al reiniciar.
 - Revisar las cuotas de Functions, compilaciones, egreso, almacenamiento y horas de cómputo. Usar solo datos ficticios. Conservar el respaldo y separar los entornos.
 

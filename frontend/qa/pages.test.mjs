@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/api/[[path]].js";
-const env = { FINCORE_API_ORIGIN: "https://demo.onrender.com" };
+const env = {
+  FINCORE_PROXY_SECRET: "a".repeat(64),
+  FINCORE_API_ORIGIN: "https://demo.onrender.com",
+};
 const url = "https://example.invalid/api/accounts?page=1";
 test("sin configuración o con origen externo no se reenvía", async () => {
   assert.equal(
@@ -14,7 +17,10 @@ test("sin configuración o con origen externo no se reenvía", async () => {
         env,
         request: new Request(url, {
           method: "POST",
-          headers: { Origin: "https://other.invalid" },
+          headers: {
+            "CF-Connecting-IP": "192.0.2.1",
+            Origin: "https://other.invalid",
+          },
         }),
       })
     ).status,
@@ -24,6 +30,8 @@ test("sin configuración o con origen externo no se reenvía", async () => {
 test("la sesión y CSRF se conservan sin reenviar cookies ajenas", async (t) => {
   t.mock.method(globalThis, "fetch", async (target, init) => {
     assert.equal(target, env.FINCORE_API_ORIGIN + "/api/accounts?page=1");
+    assert.equal(init.headers.get("X-FinCore-Proxy"), env.FINCORE_PROXY_SECRET);
+    assert.equal(init.headers.get("X-FinCore-Client"), "192.0.2.1");
     assert.equal(init.headers.get("Cookie"), "JSESSIONID=example");
     assert.equal(init.headers.get("X-CSRF-TOKEN"), "test");
     assert.equal(init.headers.get("Idempotency-Key"), "retry");
@@ -34,6 +42,9 @@ test("la sesión y CSRF se conservan sin reenviar cookies ajenas", async (t) => 
   const request = new Request(url, {
     method: "POST",
     headers: {
+      "CF-Connecting-IP": "192.0.2.1",
+      "X-FinCore-Proxy": "ignored",
+      "X-FinCore-Client": "ignored",
       Origin: new URL(url).origin,
       Cookie: "x=1; JSESSIONID=example",
       "X-CSRF-TOKEN": "test",
@@ -50,7 +61,30 @@ test("rechaza redirecciones del servidor", async (t) => {
     Response.redirect("https://example.invalid"),
   );
   assert.equal(
-    (await onRequest({ env, request: new Request(url) })).status,
+    (
+      await onRequest({
+        env,
+        request: new Request(url, {
+          headers: { "CF-Connecting-IP": "192.0.2.1" },
+        }),
+      })
+    ).status,
     502,
   );
+});
+
+test("sin secreto o identidad de borde no se contacta el origen", async (t) => {
+  const upstream = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("unexpected"),
+  );
+  const request = new Request(url);
+  assert.equal(
+    (await onRequest({ request, env: { ...env, FINCORE_PROXY_SECRET: "" } }))
+      .status,
+    503,
+  );
+  assert.equal((await onRequest({ request, env })).status, 403);
+  assert.equal(upstream.mock.callCount(), 0);
 });

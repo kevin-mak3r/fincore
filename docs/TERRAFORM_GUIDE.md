@@ -1,6 +1,6 @@
 # Leer y verificar Terraform
 
-Trabaja desde `D:\Repositorio\OWN-PROYECT\04-FinCore\infra\terraform`. El módulo declara la topología en `network.tf`, los permisos en `iam.tf`, el servicio en `main.tf` y la distribución en `frontend.tf`. Terraform compara estos archivos con su estado y con los datos del proveedor.
+Trabaja desde `infra/terraform`. El módulo declara la topología en `network.tf`, los permisos en `iam.tf`, el servicio en `main.tf` y la distribución en `frontend.tf`. Terraform compara estos archivos con su estado y con los datos del proveedor.
 
 ## Ejercicio local
 

@@ -1,27 +1,41 @@
+# Local credentials and developer-only bindings
 .env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+*.pgpass
+*.dump
+*.backup
+*.sql.gz
+infra/cloud/settings.local
+# Generated infrastructure state and plans
 *.tfstate*
 .terraform/
 *.tfplan
+*.tfvars
+*.tfvars.json
+# Dependencies, outputs and editors
 node_modules/
 dist/
 target/
 .local/
-*.log
 .tools/
 .m2/
-
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.pfx
 *.log
 *.user
 .vs/
 .idea/
-node_modules/
 bin/
 obj/
-*.tfstate*
-*.tfvars
+# Private machine inventories
+/PROJECT_STATUS.md
+/docs/ENVIRONMENT_REPORT.md
+*.tfplan.*

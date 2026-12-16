@@ -11,3 +11,9 @@ target
 *.jks
 .npmrc
 coverage
+
+.dev.vars*
+.wrangler
+*.dump
+*.backup
+*.pfx

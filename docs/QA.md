@@ -22,6 +22,6 @@ La colección genera usuario y contraseña en memoria, obtiene tokens CSRF y con
 
 Usar PowerShell 7 y las utilidades de PostgreSQL 17. En un clúster local de ensayo, crear fincore_browser_test, iniciar la API contra esa base y completar la colección. Detener las escrituras antes de comparar. Configurar PGHOST=127.0.0.1, PGPORT, PGUSER y PGDATABASE=fincore_browser_test. Proporcionar la autenticación mediante el mecanismo local de PostgreSQL. El rol requiere permiso para crear bases en este clúster de pruebas.
 
-    ./scripts/restore-test.ps1 -PgBin 'C:\Program Files\PostgreSQL\17\bin'
+    ./scripts/restore-test.ps1 -PgBin (Split-Path (Get-Command pg_dump).Source)
 
 El script crea un archivo temporal en formato personalizado, restaura en una base nueva y compara conteos, huellas de filas ordenadas y valores de secuencias del esquema public. Ejecuta scripts/reconcile.sql y retira solo la base recién creada y su archivo temporal. Está diseñado para conjuntos sintéticos pequeños. No constituye un sistema de respaldo permanente, no incluye roles del clúster ni prueba recuperación a un punto en el tiempo.

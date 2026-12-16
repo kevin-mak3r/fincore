@@ -9,6 +9,12 @@ services:
     dockerContext: ./backend
     healthCheckPath: /actuator/health/readiness
     envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -Xms64m -Xmx192m -Xss512k -XX:+ExitOnOutOfMemoryError"
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: FINCORE_PROXY_SECRET
+        sync: false
       - key: PORT
         value: "8080"
       - key: FINCORE_SECURE_COOKIE

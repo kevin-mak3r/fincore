@@ -16,31 +16,35 @@ Abre PowerShell en la raíz del repositorio. Docker Desktop debe estar en modo d
 La web y /api comparten origen. Comprueba el servidor web en http://127.0.0.1:8184/healthz y la API en http://127.0.0.1:8184/api/auth/csrf. Obtener un token CSRF no inicia una sesión autenticada.
 
 Para estudiar los datos sigue docs/DBEAVER_GUIDE.md. Para ejecutar los ensayos SQL configura PGHOST, PGPORT, PGUSER, PGPASSWORD y PGDATABASE=fincore_ledger_test apuntando a una base aislada, aplica los SQL versionados en orden y ejecuta scripts/ledger-test.ps1 con PowerShell 7. El script añade usuarios de ensayo con UUID nuevos en cada ejecución.
-## Repetir los tests de esta instalación
-El clúster de ensayo creado en este equipo se conservó apagado tras las verificaciones. La aplicación sigue funcionando en el contenedor db. Para repetir los tests nativos desde la raíz:
+## Pruebas Java aisladas
+
+Desde la raíz, usa Java 21, Maven y Docker Compose. Estas instrucciones requieren un proyecto de Compose nuevo, sin servicios previos en sus puertos. `configure.ps1` debe haber generado el archivo local .env. Los comandos usan contraseñas locales, nunca de producción. La contraseña de prueba solo vive en el proceso de PowerShell.
 
 ```powershell
-$pgBin = 'C:\Program Files\PostgreSQL\17\bin'
-& "$pgBin\pg_ctl.exe" -D .local/pgdata -o '-p 55434 -h 127.0.0.1' -l .local/pg.log start
-$env:PGHOST='127.0.0.1'
-$env:PGPORT='55434'
-$env:PGUSER='fincore'
-$env:PGDATABASE='fincore_ledger_test'
-$env:PGPASSWORD=[IO.File]::ReadAllText((Resolve-Path .local/pgpass))
-./scripts/ledger-test.ps1 -Psql "$pgBin\psql.exe"
-$env:JAVA_HOME='D:\JetBrains\jbr'
-$env:FINCORE_TEST_DB='true'
-$env:SPRING_DATASOURCE_URL='jdbc:postgresql://127.0.0.1:55434/fincore_test'
-$env:SPRING_DATASOURCE_USERNAME='fincore'
-$env:SPRING_DATASOURCE_PASSWORD=$env:PGPASSWORD
-Push-Location backend
+$project = 'fincore-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$env:FINCORE_DB_PORT = '55434'
 try {
-  & 'D:\JetBrains\plugins\maven-plugin\lib\maven3\bin\mvn.cmd' '-Dmaven.repo.local=.m2' verify
-} finally { Pop-Location }
-& "$pgBin\pg_ctl.exe" -D .local/pgdata -m fast stop
+  docker compose -p $project up -d --build --wait db
+  if ($LASTEXITCODE) { throw 'No se inició el laboratorio' }
+  docker compose -p $project exec -T db createdb -U postgres -O fincore_app fincore_test
+  if ($LASTEXITCODE) { throw 'No se creó fincore_test' }
+  $env:FINCORE_TEST_DB = 'true'
+  $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://127.0.0.1:55434/fincore_test'
+  $env:SPRING_DATASOURCE_USERNAME = 'fincore_app'
+  $env:SPRING_DATASOURCE_PASSWORD = ((Get-Content .env | Where-Object { $_ -match '^FINCORE_DB_PASSWORD=' }) -split '=',2)[1]
+  mvn -f backend/pom.xml verify
+  if ($LASTEXITCODE) { throw 'Falló Maven' }
+} finally {
+  docker compose -p $project down -v
+  Remove-Item Env:FINCORE_TEST_DB,Env:SPRING_DATASOURCE_URL,Env:SPRING_DATASOURCE_USERNAME,Env:SPRING_DATASOURCE_PASSWORD,Env:FINCORE_DB_PORT -ErrorAction SilentlyContinue
+}
 ```
 
-Para pruebas de navegador, utiliza la instalación de Node 22.16 o Node 24 y Edge en este PC. Con el proyecto Docker disponible en 8184, desde frontend ejecuta:
+Ejecutar en una sesión nueva y sin variables previas de FinCore. El comando de limpieza se limita al proyecto desechable generado. No usar `down -v` en el proyecto habitual.
+
+## Navegador
+
+Para pruebas de navegador, utiliza la instalación de Node 22.16 o Node 24 y Edge en tu equipo. Con el proyecto Docker disponible en 8184, desde frontend ejecuta:
 
 ```powershell
 npm ci
