@@ -39,3 +39,4 @@ obj/
 /PROJECT_STATUS.md
 /docs/ENVIRONMENT_REPORT.md
 *.tfplan.*
+.neon
