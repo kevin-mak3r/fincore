@@ -64,6 +64,14 @@ test("Accesibilidad de las vistas y navegación por teclado", async ({
   await page.keyboard.press("Enter");
   await page.locator(".bankcard").waitFor();
   await page.locator(".chart svg").first().waitFor();
+  const avatar = page.locator(".avatar");
+  const initial = (await avatar.innerText()).trim();
+  expect(initial).toBeTruthy();
+  await expect(avatar).toHaveAccessibleName(
+    new RegExp(
+      "^" + initial.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \u00b7 Ver perfil de .+",
+    ),
+  );
   await audit(page, "Resumen");
   if (isMobile) {
     const trigger = page.getByRole("button", { name: "Abrir menú" });

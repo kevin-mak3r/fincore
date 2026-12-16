@@ -1,3 +1,4 @@
+import { virtual } from "@guidepup/virtual-screen-reader";
 import { expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -60,4 +61,19 @@ it("permite ver el panel administrativo con rol ADMIN", async () => {
     await screen.findByRole("link", { name: "Administración" }),
   );
   expect(await screen.findByText(/Aún no hay eventos/)).toBeVisible();
+});
+
+
+it("anuncia el formulario de acceso en orden", async () => {
+  start(() => Response.json({}, { status: 401 }));
+  await screen.findByText("Bienvenido de nuevo");
+  await virtual.start({ container: document.body });
+  try {
+    for (let i = 0; i < 25; i++) await virtual.next();
+    const log = (await virtual.spokenPhraseLog()).join(" ");
+
+    expect(log).toMatch(/Correo electrónico.*Contraseña.*Registrarme/);
+  } finally {
+    await virtual.stop();
+  }
 });

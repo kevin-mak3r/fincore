@@ -7,6 +7,10 @@ assert(
   /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseURL || ""),
   "Solo para un entorno de ensayo local",
 );
+const writes = process.env.FINCORE_LOAD_WRITES === "true";
+if (writes) assert(baseURL === "http://127.0.0.1:18793", "Use the isolated lab");
+const seconds = Number(process.env.FINCORE_LOAD_SECONDS || 0);
+assert(Number.isInteger(seconds) && seconds >= 0 && seconds <= 900);
 const clients = [];
 const samples = [];
 const percent = (a, q) => a[Math.ceil(a.length * q) - 1];
@@ -50,7 +54,19 @@ async function setup() {
     { sourceId: id, destinationId: to.id, amount: "1.25" },
     randomUUID(),
   );
-  return { client, id };
+  return { client, id, to: to.id, post };
+}
+async function writeCycle({ post, id, to }, i) {
+  const sourceId = i % 2 ? to : id;
+  const destinationId = i % 2 ? id : to;
+  const start = performance.now();
+  const result = await post(
+    "transfers",
+    { sourceId, destinationId, amount: "0.01" },
+    randomUUID(),
+  );
+  assert(result.id && result.amount === "0.01");
+  samples.push({ name: "transfer", ok: true, ms: performance.now() - start });
 }
 async function cycle({ client, id }, count) {
   for (const [name, path, valid] of [
@@ -75,23 +91,35 @@ async function cycle({ client, id }, count) {
   }
 }
 try {
-  for (let i = 0; i < 5; i++) clients.push(await setup());
+  if (writes) assert(seconds > 0);
+  const concurrency = writes ? 12 : 5;
+  for (let i = 0; i < concurrency; i++) clients.push(await setup());
   for (const c of clients) await cycle(c, false);
-  for (const users of [1, 5]) {
+  for (const users of seconds ? [concurrency] : [1, 5]) {
     samples.length = 0;
     const start = performance.now();
     await Promise.all(
       clients.slice(0, users).map(async (c) => {
-        for (let i = 0; i < 30; i++) await cycle(c, true);
+        if (seconds) {
+          let i = 0;
+          while (performance.now() - start < seconds * 1000) {
+            if (writes) await writeCycle(c, i++);
+            else await cycle(c, true);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        } else {
+          for (let i = 0; i < 30; i++) await cycle(c, true);
+        }
       }),
     );
     const rps = (samples.length * 1000) / (performance.now() - start);
     const result = {
       users,
+      seconds: (performance.now() - start) / 1000,
       ...summary(samples),
       rps: +rps.toFixed(1),
       byRoute: Object.fromEntries(
-        ["perfil", "cuentas", "historial"].map((k) => [
+        (writes ? ["transfer"] : ["perfil", "cuentas", "historial"]).map((k) => [
           k,
           summary(samples.filter((x) => x.name === k)),
         ]),

@@ -34,7 +34,7 @@ jobs:
           docker run --name fincore-ci-db -d -p 127.0.0.1:55432:5432 \
             -e POSTGRES_DB=fincore_test -e POSTGRES_USER=fincore_ci \
             -e "POSTGRES_PASSWORD=$password" fincore-postgres:ci
-          for attempt in {1..45}; do
+          for _ in {1..45}; do
             if docker exec fincore-ci-db pg_isready -h 127.0.0.1 -U fincore_ci -d fincore_test; then break; fi
             sleep 2
           done
@@ -55,10 +55,29 @@ jobs:
           npm run check:tests
           npm run coverage
           npm run build
-      - name: Construir imágenes
+      - name: Revisar dependencias y preparar Chromium
+        working-directory: frontend
         run: |
-          docker build --tag fincore-api:ci backend
-          docker build --tag fincore-web:ci frontend
+          npm audit --audit-level=high
+          npx playwright install --with-deps chromium
+      - name: Verificar el sistema en un entorno local aislado
+        shell: bash
+        env:
+          COMPOSE_PROJECT_NAME: fincore-check
+          FINCORE_BROWSER_CHANNEL: chromium
+          FINCORE_WEB_URL: http://127.0.0.1:8184
+        run: |
+          set -euo pipefail
+          for key in FINCORE_DB_ADMIN_PASSWORD FINCORE_DB_PASSWORD FINCORE_DEMO_PASSWORD FINCORE_ADMIN_PASSWORD; do
+            value="$(openssl rand -hex 16)Ab1!"
+            echo "::add-mask::$value"
+            export "$key=$value"
+          done
+          trap 'docker compose down -v' EXIT
+          docker compose up --build --wait --wait-timeout 180
+          npm --prefix frontend run test:e2e
+          FINCORE_LOAD_SECONDS=60 npm --prefix frontend run test:performance
+          docker compose exec -T db psql -U fincore_app -d fincore_db < scripts/reconcile.sql
       - name: Guardar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v4
