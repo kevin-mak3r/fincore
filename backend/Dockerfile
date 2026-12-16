@@ -4,6 +4,7 @@ COPY pom.xml .
 COPY src src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
 FROM eclipse-temurin:21-jre
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade && apt-get clean && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /build/target/fincore-api-1.0.0.jar app.jar
 COPY --from=build /build/target/classes/pe/fincore/infrastructure/HealthProbe.class /app/probe/pe/fincore/infrastructure/HealthProbe.class

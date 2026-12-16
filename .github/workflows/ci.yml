@@ -30,9 +30,10 @@ jobs:
           set -euo pipefail
           password="$(openssl rand -hex 32)"
           echo "::add-mask::$password"
+          docker build -t fincore-postgres:ci infra/postgres
           docker run --name fincore-ci-db -d -p 127.0.0.1:55432:5432 \
             -e POSTGRES_DB=fincore_test -e POSTGRES_USER=fincore_ci \
-            -e "POSTGRES_PASSWORD=$password" postgres:17
+            -e "POSTGRES_PASSWORD=$password" fincore-postgres:ci
           for attempt in {1..45}; do
             if docker exec fincore-ci-db pg_isready -h 127.0.0.1 -U fincore_ci -d fincore_test; then break; fi
             sleep 2
@@ -51,6 +52,8 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npm run check:tests
+          npm run coverage
           npm run build
       - name: Construir imágenes
         run: |
@@ -60,10 +63,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pruebas-backend
+          name: pruebas-fincore
           path: |
             backend/target/surefire-reports/*.xml
             backend/target/failsafe-reports/*.xml
+            backend/target/site/jacoco/jacoco.xml
+            frontend/coverage/coverage-summary.json
           if-no-files-found: ignore
 
   infrastructure:

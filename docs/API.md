@@ -22,4 +22,4 @@ Para una transferencia, conserva la cookie de sesión, solicita el token CSRF de
 
 Conserva la clave al reintentar una operación cuya respuesta se perdió. Una transferencia diferente necesita otra clave. El campo amount de la respuesta es texto decimal.
 ## Reporte y contrato OpenAPI
-GET /api/accounts/{id}/report?from=2026-12-01&to=2026-12-08 calcula ingresos, egresos y sus conteos durante las fechas UTC inclusivas de una cuenta propia. GET /api/openapi devuelve el contrato de la API a una sesión autenticada.
+GET /api/accounts/{id}/report?from=2026-12-01&to=2026-12-08 calcula ingresos, egresos y sus conteos durante las fechas UTC inclusivas de una cuenta propia. El contrato OpenAPI está desactivado por defecto. Para consultarlo en desarrollo, inicia el backend con FINCORE_OPENAPI=true y accede a GET /api/openapi con una sesión autenticada. En Compose, pasa esa variable al servicio backend mediante una configuración local. Swagger UI permanece desactivada.

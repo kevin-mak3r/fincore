@@ -1,7 +1,7 @@
 name: fincore
 services:
   db:
-    image: postgres:17
+    build: ./infra/postgres
     environment:
       POSTGRES_DB: fincore_db
       POSTGRES_PASSWORD: ${FINCORE_DB_ADMIN_PASSWORD:?Ejecuta scripts/configure.ps1}
@@ -9,11 +9,11 @@ services:
     ports:
       - "127.0.0.1:${FINCORE_DB_PORT:-55433}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata_alpine17:/var/lib/postgresql/data
       - ./infra/postgres/01-app.sh:/docker-entrypoint-initdb.d/01-app.sh:ro
     networks: [data, localdb]
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U postgres -d fincore_db"]
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres -d fincore_db"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -48,4 +48,4 @@ networks:
   web: {}
   localdb: {}
 volumes:
-  pgdata: {}
+  pgdata_alpine17: {}

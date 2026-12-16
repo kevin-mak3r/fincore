@@ -1,0 +1,708 @@
+{
+  "info": {
+    "name": "FinCore · Regresión local",
+    "description": "Ejecuta la colección completa, en orden, en una base local de ensayo vacía o desechable. Cada iteración crea un usuario, dos cuentas y una transferencia ficticia. Conserva cookies entre solicitudes. No guardes las respuestas. Las credenciales se generan para cada ejecución.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8184",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost):[0-9]{1,5}$/.test(pm.variables.get(\"baseUrl\"))) { pm.execution.skipRequest(); throw Error(\"Solo se admite un destino local de ensayo\"); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Preparar sesión nueva",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/csrf"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const guid=()=>pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"mail\",\"qa-\"+guid()+\"@example.invalid\");",
+              "pm.variables.set(\"pass\",guid()+\"aA4!\");",
+              "pm.variables.set(\"operation\",guid());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\"); pm.expect(data.token).to.be.a(\"string\").and.not.empty; pm.variables.set(\"csrf\",data.token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Registrar usuario ficticio",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{mail}}\",\n  \"password\": \"{{pass}}\",\n  \"displayName\": \"Persona QA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.email).to.eql(pm.variables.get(\"mail\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Renovar CSRF tras registro",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\"); pm.expect(data.token).to.be.a(\"string\").and.not.empty; pm.variables.set(\"csrf\",data.token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Actualizar perfil",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"displayName\": \"Perfil QA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.displayName).to.eql(\"Perfil QA\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Abrir cuenta de origen",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Cuenta origen\",\n  \"currency\": \"PEN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.balance).to.eql(\"1000.00\"); pm.expect(data.currency).to.eql(\"PEN\"); pm.variables.set(\"origen\",data.id); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Abrir cuenta de destino",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Cuenta destino\",\n  \"currency\": \"PEN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.balance).to.eql(\"1000.00\"); pm.expect(data.currency).to.eql(\"PEN\"); pm.variables.set(\"destino\",data.id); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Listar cuentas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/accounts"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data).to.have.length(2); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Transferir 25,70 PEN",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operation}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sourceId\": \"{{origen}}\",\n  \"destinationId\": \"{{destino}}\",\n  \"amount\": \"25.70\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.amount).to.eql(\"25.70\"); pm.variables.set(\"receipt\",data.id); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Reintentar sin duplicar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operation}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sourceId\": \"{{origen}}\",\n  \"destinationId\": \"{{destino}}\",\n  \"amount\": \"25.70\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.id).to.eql(pm.variables.get(\"receipt\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 · Rechazar importe distinto con la misma clave",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operation}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sourceId\": \"{{origen}}\",\n  \"destinationId\": \"{{destino}}\",\n  \"amount\": \"12.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 · Consultar comprobante",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/transfers/{{receipt}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.sourceId).to.eql(pm.variables.get(\"origen\")); pm.expect(data.destinationId).to.eql(pm.variables.get(\"destino\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 · Saldo de origen",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/accounts/{{origen}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.balance).to.eql(\"974.30\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 · Saldo de destino",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/accounts/{{destino}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.balance).to.eql(\"1025.70\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 · Historial paginado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/accounts/{{origen}}/movements?page=0&size=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.items).to.have.length(1); pm.expect(data.hasNext).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 · Reporte de dos días UTC",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/accounts/{{origen}}/report?from={{start}}&to={{end}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now=Date.now(); pm.variables.set(\"start\",new Date(now-86400000).toISOString().slice(0,10)); pm.variables.set(\"end\",new Date(now).toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.outgoing).to.eql(\"25.70\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 · Extracto CSV",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/accounts/{{origen}}/statement"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Movimiento y saldo\",()=>pm.expect(pm.response.text()).to.include(\"Transferencia,-25.70,974.30,PEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 · Restringir auditoría a administración",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/admin/audit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 · Restringir eventos a administración",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/admin/security"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 · Cerrar sesión",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 · Confirmar cierre",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 · Preparar nuevo acceso",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\"); pm.expect(data.token).to.be.a(\"string\").and.not.empty; pm.variables.set(\"csrf\",data.token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 · Iniciar sesión",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{mail}}\",\n  \"password\": \"{{pass}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.email).to.eql(pm.variables.get(\"mail\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 · Consultar perfil persistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.displayName).to.eql(\"Perfil QA\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 · Renovar CSRF tras inicio de sesión",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Verificar respuesta\", () => { const data=pm.response.json(); pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\"); pm.expect(data.token).to.be.a(\"string\").and.not.empty; pm.variables.set(\"csrf\",data.token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 · Finalizar sesión",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

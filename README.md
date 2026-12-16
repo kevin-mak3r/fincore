@@ -1,8 +1,11 @@
 # FinCore · Banca digital simulada
+
+> **Actualización de PostgreSQL**. Compose inicia un volumen nuevo vacío, `fincore_pgdata_alpine17`. El anterior, `fincore_pgdata`, se conserva por separado. Consulta [la validación y las precauciones de migración](docs/FASE5.md) antes de iniciar si tienes datos previos.
+
 Aplicación en español para estudiar una transferencia bancaria de extremo a extremo. Cada cuenta personal empieza con S/ 1000 de demostración, respaldados por un asiento contra la cuenta patrimonial. Puedes crear otra cuenta, transferir entre ellas y descargar tu extracto.
 
 ## Abrir la aplicación
-Desde D:\Repositorio\OWN-PROYECT\04-FinCore, con Docker Desktop en ejecución:
+Desde la raíz del repositorio, con Docker Desktop en ejecución:
 
 ```powershell
 # Solo si aún no existe .env

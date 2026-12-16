@@ -3,3 +3,11 @@ target
 .m2
 .env
 *.log
+
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+.npmrc
+coverage

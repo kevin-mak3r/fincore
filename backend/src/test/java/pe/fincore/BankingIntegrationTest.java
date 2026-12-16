@@ -3,10 +3,10 @@ package pe.fincore;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.*;
-import com.fasterxml.jackson.databind.*;
+import tools.jackson.databind.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties="springdoc.api-docs.enabled=true")
 @AutoConfigureMockMvc
 class BankingIntegrationTest {
     @DynamicPropertySource static void requireIsolatedPostgres(DynamicPropertyRegistry props) {
@@ -44,7 +44,7 @@ class BankingIntegrationTest {
     }
     private ResultActions write(MockHttpSession session,MockHttpServletRequestBuilder req,Object body) throws Exception {
         JsonNode csrf=result(mvc.perform(get("/api/auth/csrf").session(session)).andExpect(status().isOk()));
-        return mvc.perform(req.session(session).header(csrf.get("headerName").asText(),csrf.get("token").asText())
+        return mvc.perform(req.session(session).header(csrf.get("headerName").asString(),csrf.get("token").asString())
                 .contentType("application/json").content(encode(body)));
     }
     private Client register() throws Exception {
@@ -55,7 +55,7 @@ class BankingIntegrationTest {
     }
     private UUID account(Client client) throws Exception {
         return UUID.fromString(result(write(client.session,post("/api/accounts"),Map.of("currency","PEN","name","Cuenta de prueba"))
-            .andExpect(status().isCreated()).andExpect(jsonPath("$.balance").value("1000.00"))).get("id").asText());
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.balance").value("1000.00"))).get("id").asString());
     }
     private ResultActions send(Client client,UUID src,UUID dst,String amount,UUID key) throws Exception {
         return write(client.session,post("/api/transfers").header("Idempotency-Key",key),Map.of("sourceId",src,"destinationId",dst,"amount",amount));
@@ -78,9 +78,9 @@ class BankingIntegrationTest {
         Client client=register(), outsider=register();
         UUID src=account(client),dst=account(client), key=UUID.randomUUID();
         JsonNode posted=result(send(client,src,dst,"25.70",key).andExpect(status().isOk()));
-        send(client,src,dst,"25.70",key).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(posted.get("id").asText()));
+        send(client,src,dst,"25.70",key).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(posted.get("id").asString()));
         send(client,src,dst,"26",key).andExpect(status().isConflict());
-        UUID id=UUID.fromString(posted.get("id").asText());
+        UUID id=UUID.fromString(posted.get("id").asString());
         assertThat(bank.account(client.email,src).balance()).isEqualTo("974.30");
         assertThat(bank.account(client.email,dst).balance()).isEqualTo("1025.70");
         assertThat(db.queryForObject("select sum(e.delta) from ledger_entries e join ledger_transactions l on l.id=e.transaction_id where l.transfer_id=?",BigDecimal.class,id)).isEqualByComparingTo("0");
@@ -167,5 +167,36 @@ class BankingIntegrationTest {
         assertThat(bank.account(c.email,dst).balance()).isEqualTo("1000.00");
         assertThat(db.queryForObject("select count(*) from transfers where source_id=?",Integer.class,src)).isZero();
         assertThat(db.queryForObject("select count(*) from idempotency_keys where request_key=?",Integer.class,key)).isZero();
+    }
+    @Test void movementsArePagedAndRestrictedToTheOwner() throws Exception {
+        Client owner=register(), other=register();
+        UUID src=account(owner), dst=account(owner);
+        send(owner,src,dst,"12.30",UUID.randomUUID()).andExpect(status().isOk());
+        send(owner,src,dst,"7.15",UUID.randomUUID()).andExpect(status().isOk());
+        String path="/api/accounts/"+src+"/movements";
+        var first=result(mvc.perform(get(path).session(owner.session).param("size","1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.hasNext").value(true)));
+        var second=result(mvc.perform(get(path).session(owner.session).param("page","1").param("size","1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.hasNext").value(false)));
+        assertThat(first.at("/items/0/id").asString()).isNotEmpty().isNotEqualTo(second.at("/items/0/id").asString());
+        mvc.perform(get(path).session(other.session)).andExpect(status().isNotFound());
+        mvc.perform(get(path).session(owner.session).param("size","101")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/accounts/"+src+"/report").session(owner.session)
+            .param("from","2026-03-02").param("to","2026-03-01")).andExpect(status().isBadRequest());
+    }
+    @Test void receiptMatchesBalancesAndContainerOwner() throws Exception {
+        Client client=register(), other=register();
+        UUID from=account(client), to=account(client);
+        var tx=result(send(client,from,to,"7.35",UUID.randomUUID()).andExpect(status().isOk()));
+        String receipt="/api/transfers/"+tx.get("id").asString();
+        mvc.perform(get(receipt).session(client.session)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.amount").value("7.35"));
+        mvc.perform(get(receipt).session(other.session)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/accounts").session(client.session)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/accounts/"+from).session(client.session))
+            .andExpect(jsonPath("$.balance").value("992.65"));
+        mvc.perform(get("/api/accounts/"+to).session(client.session))
+            .andExpect(jsonPath("$.balance").value("1007.35"));
     }
 }

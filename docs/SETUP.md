@@ -1,5 +1,8 @@
 # Ejecución local en Windows
-Abre PowerShell en D:\Repositorio\OWN-PROYECT\04-FinCore. Docker Desktop debe estar en modo de contenedores Linux. Ejecuta scripts/configure.ps1 una sola vez para generar las contraseñas criptográficamente aleatorias en .env. Conserva el archivo local, ya que el volumen retiene las credenciales que se usaron al inicializarlo. Si el puerto 8184 o 55433 está ocupado, define FINCORE_WEB_PORT o FINCORE_DB_PORT en ese archivo antes de iniciar.
+
+> **Actualización de PostgreSQL**. Compose inicia un volumen nuevo vacío, `fincore_pgdata_alpine17`. El anterior, `fincore_pgdata`, se conserva por separado. Consulta [la validación y las precauciones de migración](FASE5.md) antes de iniciar si tienes datos previos.
+
+Abre PowerShell en la raíz del repositorio. Docker Desktop debe estar en modo de contenedores Linux. Ejecuta scripts/configure.ps1 una sola vez para generar las contraseñas criptográficamente aleatorias en .env. Conserva el archivo local, ya que el volumen retiene las credenciales que se usaron al inicializarlo. Si el puerto 8184 o 55433 está ocupado, define FINCORE_WEB_PORT o FINCORE_DB_PORT en ese archivo antes de iniciar.
 
 | Comando | Uso |
 |---|---|

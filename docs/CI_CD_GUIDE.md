@@ -2,7 +2,7 @@
 
 ## Integración continua
 
-`.github/workflows/ci.yml` define dos jobs independientes. El de aplicación arranca un PostgreSQL efímero con clave aleatoria y nombre `fincore_test`, compila Java 21, ejecuta `mvn verify`, instala a partir de `frontend/package-lock.json`, verifica ESLint y TypeScript, genera los assets y construye ambas imágenes Docker. El job de infraestructura ejecuta formato, inicialización local, validación y pruebas con proveedor simulado. Los reportes JUnit quedan disponibles como artefactos del job.
+`.github/workflows/ci.yml` define dos jobs independientes. El de aplicación arranca un PostgreSQL efímero con clave aleatoria y nombre `fincore_test`, compila Java 21, ejecuta `mvn verify`, instala a partir de `frontend/package-lock.json`, verifica ESLint y TypeScript, genera los assets y construye ambas imágenes Docker. El job de infraestructura ejecuta formato, inicialización local, validación y pruebas con proveedor simulado. El job conserva los informes JUnit y el XML de cobertura de JaCoCo. En local, tras ejecutar mvn verify con la base de ensayo aislada descrita en SETUP.md, abre backend/target/site/jacoco/index.html. Las métricas de JaCoCo corresponden a las pruebas Java. Las pruebas de navegador y los ensayos SQL son independientes.
 
 Al abrir un pull request se comprueba el cambio antes de fusionarlo. Un push a `main` comprueba exactamente el commit que podría publicarse. El token de CI solo puede leer contenido. Esta configuración puede revisarse localmente con `.tools/actionlint/actionlint.exe .github/workflows/ci.yml .github/workflows/deploy.yml .github/workflows/promote.yml`.
 

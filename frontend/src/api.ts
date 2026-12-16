@@ -68,16 +68,19 @@ export async function api<T>(
 }
 export function money(value: string, currency: string) {
   const [whole, fraction = ""] = String(value).split(".");
-  return new Intl.NumberFormat("es-PE", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-  })
-    .formatToParts(BigInt(whole))
-    .map((p) =>
-      p.type === "fraction" ? fraction.padEnd(2, "0").slice(0, 2) : p.value,
-    )
-    .join("");
+  return (
+    new Intl.NumberFormat("es-PE", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+    })
+      // BigInt("-0") loses the sign for amounts between -1 and 0.
+      .formatToParts(whole === "-0" ? -0 : BigInt(whole))
+      .map((p) =>
+        p.type === "fraction" ? fraction.padEnd(2, "0").slice(0, 2) : p.value,
+      )
+      .join("")
+  );
 }
 export const date = (value: string) =>
   new Intl.DateTimeFormat("es-PE", {

@@ -326,7 +326,7 @@ aside button:hover {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(118deg, #cedcac, #aecb9a 55%, #84aa88);
+  background: linear-gradient(118deg, #cedcac, #aecb9a 55%, #99bd99);
   border-radius: 14px;
   color: #172718;
   min-height: 212px;
@@ -347,7 +347,7 @@ aside button:hover {
   background: repeating-radial-gradient(
     ellipse at center,
     transparent 0 9px,
-    #456c4b45 10px 11px,
+    #456c4b30 10px 11px,
     transparent 12px 15px
   );
 }
@@ -368,7 +368,7 @@ aside button:hover {
   padding: 20px 0;
 }
 .cardbalance small {
-  color: #38553d;
+  color: #122315;
 }
 .cardbalance h2 {
   margin-top: 4px;
@@ -610,7 +610,7 @@ dd {
 }
 .art small,
 .art p {
-  color: #36513b;
+  color: #213822;
 }
 .art p {
   max-width: 330px;
@@ -626,7 +626,7 @@ dd {
   background: repeating-radial-gradient(
     ellipse at center,
     transparent 0 16px,
-    #4d735e66 17px 18px,
+    #4d735e40 17px 18px,
     transparent 19px 23px
   );
   border-radius: 50%;
@@ -683,11 +683,13 @@ dd {
     position: fixed;
     z-index: 5;
     left: 0;
+    visibility: hidden;
     transform: translateX(-101%);
     transition: transform 0.18s;
     width: 232px;
   }
   aside.opened {
+    visibility: visible;
     transform: translateX(0);
   }
   .mobile-close,
