@@ -37,7 +37,7 @@ export class ApiError extends Error {
     super(message);
   }
 }
-export const demo = /^\/demo\/?$/.test(window.location.pathname)
+export const demo = /^\/demo\/?$/.test(globalThis.location?.pathname ?? "")
   ? createDemo()
   : null;
 export async function api<T>(
