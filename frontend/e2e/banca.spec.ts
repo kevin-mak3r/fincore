@@ -130,11 +130,23 @@ test("Acceso, transferencia idempotente, saldos, historial y reporte", async ({
   for await (const chunk of stream!) csv += chunk.toString();
   expect(csv).toContain("importe_firmado");
   expect(csv).toContain(committed!.id);
-  await nav(page, "Reportes");
+  // Historial y reportes comparten el selector Cuenta. Esperar la nueva vista.
+  const menu = page.getByRole("button", { name: "Abrir menú" });
+  if (await menu.isVisible()) await menu.click();
   await page
-    .getByRole("combobox", { name: "Cuenta", exact: true })
-    .selectOption(source.id);
-  await expect(page.getByText("Enviado", { exact: true })).toBeVisible();
+    .getByRole("navigation")
+    .getByRole("link", { name: "Reportes", exact: true })
+    .press("Enter");
+  await expect(page).toHaveURL(/\/reportes$/);
+  await expect(
+    page.getByRole("heading", { name: "Reporte de transferencias" }),
+  ).toBeVisible();
+  const selector = page.getByRole("combobox", { name: "Cuenta", exact: true });
+  await selector.selectOption(source.id);
+  await expect(selector).toHaveValue(source.id);
+  await expect(page.getByText("Enviado", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
   expect(
     await page.evaluate(
       () =>
