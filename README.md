@@ -20,6 +20,8 @@ Cloudflare Pages sirve React y reenvía /api/* a Render en Ohio. Flyway aplicó 
 
 ## Del navegador al libro contable
 
+El diagrama muestra el laboratorio Docker local. Consulta también la [arquitectura publicada](docs/CLOUD-DEMO.md) y los [resultados de validación](docs/VALIDACION.md).
+
 ```mermaid
 flowchart LR
   U[React en el navegador] -->|HTTP local| N[Nginx]
@@ -84,6 +86,10 @@ La integración continua crea su propia base temporal. Comprueba Java, React, na
 ## Seguridad y alcance
 
 Simulación educativa de banca con datos ficticios. La aplicación se puede ejecutar localmente sin cuentas de nube. Las plantillas son opcionales. Consulta la [política de seguridad](SECURITY.md) y la [preparación del entorno de demo](docs/CLOUD-DEMO.md) antes de compartir una instancia. Las claves del proxy y de la base de datos nunca deben llegar al navegador.
+
+## Código y atribuciones
+
+El código propio no tiene una licencia de distribución pública asignada. Los componentes de terceros conservan sus licencias. Consulta el [inventario y los avisos de distribución](docs/TERCEROS.md).
 
 ## Guías
 Empieza por [instalación](docs/SETUP.md), [arquitectura](docs/ARCHITECTURE.md), [Spring Boot](docs/SPRING_BOOT_LEARNING_GUIDE.md) y [base de datos](docs/DATABASE.md). El [informe de validación](docs/VALIDACION.md) registra las verificaciones realizadas. La infraestructura propuesta y el proceso de despliegue se estudian en [AWS](docs/AWS_DEPLOYMENT_GUIDE.md), [Terraform](docs/TERRAFORM_GUIDE.md) y [CI/CD](docs/CI_CD_GUIDE.md).

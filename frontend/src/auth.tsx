@@ -64,7 +64,7 @@ export function Auth() {
         <h2>{register ? "Crea tu perfil" : "Bienvenido de nuevo"}</h2>
         <p>
           {register
-            ? "Registra tus datos para abrir una cuenta ficticia."
+            ? "Usa un correo ficticio y una contraseña exclusiva. Los datos del perfil se guardan en el servidor."
             : "Introduce tus datos para entrar a FinCore."}
         </p>
         <form

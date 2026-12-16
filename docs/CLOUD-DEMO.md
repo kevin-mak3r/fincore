@@ -1,8 +1,8 @@
-# FinCore · Configuración de una demo privada
+# FinCore · Operación de la demo pública
 
-Estos archivos son plantillas locales. No se ha enlazado un proyecto de Pages, sincronizado un Blueprint ni provisionado una base. El uso de un plan gratuito depende de las cuotas vigentes. Comprobarlas antes de autorizar cualquier alta.
+El [recorrido sin registro](https://fincore-kevin.pages.dev/demo) funciona en memoria. El [acceso con perfil](https://fincore-kevin.pages.dev/) utiliza Pages Functions, Render Free y Neon Free en Ohio. El repositorio permanece privado. La publicación es manual y el Blueprint es una referencia. El uso de un plan gratuito depende de las cuotas vigentes. Comprobarlas antes de autorizar cualquier alta.
 
-## Flujo previsto
+## Flujo con perfil
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ El perfil activa cookies seguras, limita Tomcat y el pool y expone solo salud en
 
 ## Neon
 
-Preparar en el futuro una base exclusiva de demostración y un rol limitado a esa base con permisos para las migraciones Flyway. Usar el endpoint **directo** sin el sufijo pooler. El nombre de base y el host deben coincidir con el proyecto. La [plantilla de valores](../infra/cloud/settings.example) utiliza el almacén de confianza de Java, validación de host y canal autenticado. No guardar la contraseña en la URL, en Git ni en variables VITE. Validar en un entorno autorizado que el certificado y el controlador admitan esa configuración. No degradar TLS ante un fallo.
+La base fincore usa PostgreSQL 18 y un rol sin privilegios de administrador con permisos de migración en el esquema public. El laboratorio local usa PostgreSQL 17. Usar el endpoint **directo** sin el sufijo pooler. El nombre de base y el host deben coincidir con el proyecto. La [plantilla de valores](../infra/cloud/settings.example) utiliza el almacén de confianza de Java, validación de host y canal autenticado. No guardar la contraseña en la URL, en Git ni en variables VITE. Validar en un entorno autorizado que el certificado y el controlador admitan esa configuración. No degradar TLS ante un fallo.
 
 ## Render
 
@@ -32,18 +32,18 @@ El [Blueprint](../infra/cloud/render.yaml) describe un servicio Docker con conte
 
 ## Cloudflare Pages
 
-| Campo | Valor previsto |
+| Campo | Configuración de referencia |
 | --- | --- |
 | Directorio raíz | frontend |
 | Compilación | npm ci && npm run build |
 | Salida | dist |
-| Node | 22 |
+| Node | 22 para la aplicación. Para Wrangler se usó Node 24 |
 | Función | functions/api/[[path]].js |
 | Variable del servidor | FINCORE_API_ORIGIN, origen HTTPS exacto del servicio onrender.com sin ruta ni barra final |
 
 No configurar la variable en previsualizaciones no confiables. La función depende de la estructura de Pages Functions y de la variable del servidor. Publicar solo dist en un servidor estático no ejecutaría el proxy. Las reglas de rutas y cabeceras se copian desde public al compilar.
 
-## Comprobaciones antes de una futura publicación
+## Comprobaciones antes de cada publicación
 
 - Probar con base desechable el arranque Flyway, la disponibilidad, registro, inicio de sesión, CSRF, reintento, CSV y cierre de sesión bajo HTTPS.
 - Revisar acceso directo a la URL pública de Render. La función de Pages no convierte el backend en privado. Verificar el rechazo de accesos sin autenticación de proxy y los límites por cliente en el entorno real. El secreto protege la aplicación pero no sustituye una red privada.
