@@ -1,0 +1,6 @@
+# Copy values into the server's secret manager only. Direct Neon endpoint for Flyway.
+SPRING_DATASOURCE_URL=jdbc:postgresql://REPLACE.neon.tech:5432/fincore?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&channelBinding=require
+SPRING_DATASOURCE_USERNAME=
+SPRING_DATASOURCE_PASSWORD=
+# Only in the production environment of Pages Functions
+FINCORE_API_ORIGIN=https://REPLACE.onrender.com

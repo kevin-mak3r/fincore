@@ -53,6 +53,7 @@ jobs:
           npm ci
           npm run lint
           npm run check:tests
+          node --test qa/pages.test.mjs
           npm run coverage
           npm run build
       - name: Revisar dependencias y preparar Chromium

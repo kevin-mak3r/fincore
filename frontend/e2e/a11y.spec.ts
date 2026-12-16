@@ -73,6 +73,12 @@ test("Accesibilidad de las vistas y navegación por teclado", async ({
     ),
   );
   await audit(page, "Resumen");
+  await page.getByTitle("Ocultar saldos").click();
+  await expect(page.locator(".cardbalance h2")).toHaveText("••••••");
+  await page.getByTitle("Mostrar saldos").click();
+  await page.getByTitle("Tema claro").click();
+  await audit(page, "Resumen claro");
+  await page.getByTitle("Tema oscuro").click();
   if (isMobile) {
     const trigger = page.getByRole("button", { name: "Abrir menú" });
     await trigger.focus();

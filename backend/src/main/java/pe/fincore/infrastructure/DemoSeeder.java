@@ -30,6 +30,14 @@ public class DemoSeeder implements ApplicationRunner {
             identities.register(DEMO,demo,"Valeria Mendoza");
             UUID a=bank.open(DEMO,"Cuenta principal","PEN").id();
             UUID b=bank.open(DEMO,"Fondo de reserva","PEN").id();
+            if (env.getProperty("FINCORE_DEMO_ACTIVITY", Boolean.class, false)) {
+                String[] amounts = {"92.00", "45.80", "120.00", "39.90", "76.00", "148.25", "52.10", "95.00", "125.00"};
+                for (int i = 0; i < amounts.length; i++) {
+                    boolean incoming = i % 2 == 0;
+                    bank.send(DEMO, incoming ? b : a, incoming ? a : b,
+                            new BigDecimal(amounts[i]), UUID.randomUUID());
+                }
+            }
             bank.send(DEMO,a,b,new BigDecimal("170.50"),UUID.randomUUID());
             bank.send(DEMO,b,a,new BigDecimal("60.00"),UUID.randomUUID());
             bank.send(DEMO,a,b,new BigDecimal("215.00"),UUID.randomUUID());

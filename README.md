@@ -38,11 +38,25 @@ docker compose ps
 
 Abre http://127.0.0.1:8184. Regístrate con datos ficticios o entra con demo@fincore.example. Su contraseña es el valor de FINCORE_DEMO_PASSWORD en el archivo local .env. El usuario admin@fincore.example usa FINCORE_ADMIN_PASSWORD. El aprovisionamiento de esas identidades es opcional y se controla desde Compose.
 
-## Recorrido
-1. Abre Mis cuentas y copia el identificador de destino.
-2. En Transferencias elige el origen, escribe el destino y un importe, revisa y confirma.
-3. Abre el comprobante, vuelve al resumen y consulta el extracto de cada cuenta.
-4. Consulta docs/FINANCIAL_TRANSACTIONS.md para comprobar el saldo contra la suma de partidas en DBeaver.
+## Recorrido visual
+
+![Resumen de FinCore con saldos, actividad y movimientos](docs/capturas/02-resumen.png)
+
+| Transferencia entre cuentas propias | Reporte con intervalos rápidos |
+| --- | --- |
+| ![Confirmación del destino](docs/capturas/06-transferencia.png) | ![Reporte del período UTC](docs/capturas/05-reporte.png) |
+
+[Resumen móvil](docs/capturas/02-resumen-movil.png) · [Tema claro](docs/capturas/07-claro.png) · [Más capturas](docs/capturas) · [Preparación para Cloudflare, Render y Neon](docs/CLOUD-DEMO.md)
+
+1. En **Resumen** alterna entre importes por operación y recuento por día UTC. El gráfico usa hasta 20 movimientos de la cuenta elegida, ordenados del más antiguo al más reciente. El eje numérico de importes indica el orden de cada operación. Los importes contables se procesan en el servidor.
+2. Usa el ojo para ocultar los saldos disponibles en las tarjetas y el formulario. Los importes de movimientos y reportes siguen visibles. El tema y la privacidad se restablecen al recargar.
+3. En **Transferencias**, elige el origen y selecciona otra cuenta propia en la misma moneda. También puedes pegar un identificador externo. El nombre solo se muestra si el destino coincide con una cuenta propia. Verifica los destinos externos por otro canal antes de confirmar.
+4. Consulta el comprobante o filtra **Reportes** por los últimos 7, 30 o 90 días. Los intervalos incluyen el día actual en UTC. La barra representa el número de transferencias, no su valor monetario.
+
+Para reproducir la actividad de las capturas en un **laboratorio nuevo y desechable**, establece `FINCORE_DEMO_ACTIVITY=true` junto a la contraseña de demostración antes del primer inicio. Se generan doce transferencias ficticias con sus fechas reales. No se alteran usuarios ni movimientos existentes. No elimines volúmenes para regenerar las capturas.
+
+La conciliación y los ejemplos SQL están en [transacciones financieras](docs/FINANCIAL_TRANSACTIONS.md).
+
 
 ## Comprobar el resultado
 

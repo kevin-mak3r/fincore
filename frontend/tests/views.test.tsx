@@ -286,6 +286,10 @@ it("presenta entradas y salidas del mismo día y cambia la cuenta activa", async
         },
   );
   await screen.findByText("Transferencia recibida");
+  await events.click(button("Por día"));
+  expect(screen.getByText(/Operaciones por día/)).toBeVisible();
+  await events.click(button("Importes"));
+  expect(screen.getByText(/Importes en/)).toBeVisible();
   expect(screen.getByText("Transferencia enviada")).toBeVisible();
   await events.selectOptions(screen.getByRole("combobox"), dest);
   await waitFor(() =>
@@ -331,4 +335,97 @@ it("conserva los datos al editar una orden sin enviar", async () => {
   await events.click(button("Editar"));
   expect(screen.getByLabelText(/Importe/)).toHaveValue("3.45");
   expect(requests).toHaveBeenCalledTimes(1);
+});
+
+it("selecciona una cuenta propia compatible y revisa su nombre", async () => {
+  const { events } = view(<Transfers user={user} />, () => [
+    source,
+    { ...source, id: dest, name: "Reserva" },
+    { ...source, id: crypto.randomUUID(), currency: "USD", name: "Dólares" },
+  ]);
+  await events.selectOptions(
+    await screen.findByLabelText("Cuenta de origen"),
+    source.id,
+  );
+  await events.click(screen.getByRole("button", { name: /Reserva/ }));
+  expect(screen.queryByRole("button", { name: /Dólares/ })).toBeNull();
+  expect(screen.getByLabelText("Identificador de destino")).toHaveValue(dest);
+  await events.type(screen.getByLabelText(/Importe/), "12.50");
+  await events.click(button("Revisar transferencia"));
+  expect(await screen.findByText("ENTRE MIS CUENTAS")).toBeVisible();
+  expect(screen.getByText("Reserva")).toBeVisible();
+  await events.click(button("Editar"));
+  expect(screen.getByLabelText("Identificador de destino")).toHaveValue(dest);
+});
+
+it("calcula intervalos UTC inclusivos para los reportes", async () => {
+  const { events } = view(<Report />, (p) =>
+    p.endsWith("accounts")
+      ? [source]
+      : {
+          incoming: "0.00",
+          outgoing: "0.00",
+          incomingCount: 0,
+          outgoingCount: 0,
+        },
+  );
+  const from = (await screen.findByLabelText("Desde")) as HTMLInputElement;
+  const to = screen.getByLabelText("Hasta") as HTMLInputElement;
+  for (const days of [7, 30, 90]) {
+    await events.click(button("Últimos " + days + " días"));
+    expect((to.valueAsNumber - from.valueAsNumber) / 86400000).toBe(days - 1);
+  }
+});
+
+it("distingue cuentas con igual nombre y enlaza cada historial por su ID", async () => {
+  view(<Accounts />, () => [source, { ...source, id: dest }]);
+  const links = await screen.findAllByRole("link", {
+    name: "Consultar movimientos",
+  });
+  expect(links).toHaveLength(2);
+  expect(links[0]).toHaveAttribute("href", "/movimientos?cuenta=" + source.id);
+  expect(links[1]).toHaveAttribute("href", "/movimientos?cuenta=" + dest);
+});
+
+it("recupera el reporte sin cambiar el intervalo y permite imprimirlo", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  let failed = false;
+  const { events, requests } = view(<Report />, (path) => {
+    if (path.endsWith("accounts")) return [source];
+    if (!failed) {
+      failed = true;
+      return Response.json({ message: "Temporal" }, { status: 503 });
+    }
+    return {
+      incoming: "0.00",
+      outgoing: "25.70",
+      incomingCount: 0,
+      outgoingCount: 1,
+    };
+  });
+  await events.click(await screen.findByRole("button", { name: "Reintentar" }));
+  await events.click(
+    await screen.findByRole("button", { name: "Imprimir reporte" }),
+  );
+  expect(print).toHaveBeenCalledTimes(1);
+  const urls = requests.mock.calls
+    .map(([path]) => path)
+    .filter((path) => path.includes("/report?"));
+  expect(urls).toHaveLength(2);
+  expect(urls[1]).toBe(urls[0]);
+});
+
+it("reintenta la consulta de movimientos y muestra la transferencia original", async () => {
+  let failed = false;
+  const { events } = view(<History />, (path) => {
+    if (path.endsWith("accounts")) return [source];
+    if (!failed) {
+      failed = true;
+      return Response.json({ message: "Temporal" }, { status: 503 });
+    }
+    return { items: [tx], page: 0, hasNext: false };
+  });
+  await events.click(await screen.findByRole("button", { name: "Reintentar" }));
+  expect(await screen.findByText("Transferencia enviada")).toBeVisible();
 });

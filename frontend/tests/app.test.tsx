@@ -63,7 +63,6 @@ it("permite ver el panel administrativo con rol ADMIN", async () => {
   expect(await screen.findByText(/Aún no hay eventos/)).toBeVisible();
 });
 
-
 it("anuncia el formulario de acceso en orden", async () => {
   start(() => Response.json({}, { status: 401 }));
   await screen.findByText("Bienvenido de nuevo");
@@ -76,4 +75,38 @@ it("anuncia el formulario de acceso en orden", async () => {
   } finally {
     await virtual.stop();
   }
+});
+
+it("cambia el tema y la privacidad sin perder la sesión", async () => {
+  const events = start(() => Response.json(user));
+  await events.click(await screen.findByTitle("Tema claro"));
+  expect(document.querySelector(".shell")).toHaveClass("daylight");
+  await events.click(screen.getByTitle("Ocultar saldos"));
+  expect(screen.getByTitle("Mostrar saldos")).toBeVisible();
+  await events.click(screen.getByTitle("Tema oscuro"));
+  expect(document.querySelector(".shell")).not.toHaveClass("daylight");
+  await events.click(screen.getByTitle("Mostrar saldos"));
+  expect(screen.getByTitle("Ocultar saldos")).toBeVisible();
+});
+
+it("cierra el menú y devuelve el foco al control con Escape o el botón", async () => {
+  const events = start(() => Response.json(user));
+  const trigger = await screen.findByLabelText("Abrir menú");
+  await events.click(trigger);
+  const close = screen.getByLabelText("Cerrar menú");
+  expect(close).toHaveFocus();
+  await events.keyboard("{Escape}");
+  expect(trigger).toHaveFocus();
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await events.click(trigger);
+  await events.click(close);
+  expect(trigger).toHaveFocus();
+  await events.click(trigger);
+  await events.click(document.querySelector(".scrim")!);
+  expect(trigger).toHaveFocus();
+  await events.click(trigger);
+  window.dispatchEvent(new Event("resize"));
+  await vi.waitFor(() =>
+    expect(trigger).toHaveAttribute("aria-expanded", "false"),
+  );
 });

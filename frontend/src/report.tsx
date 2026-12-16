@@ -84,6 +84,29 @@ export function Report() {
               <button className="primary">Consultar</button>
             </form>
           </div>
+          <div className="pills periods">
+            {[7, 30, 90].map((days) => {
+              const today = new Date();
+              const next = {
+                to: iso(today),
+                from: iso(new Date(today.getTime() - (days - 1) * 86400000)),
+              };
+              return (
+                <button
+                  key={days}
+                  aria-pressed={
+                    range.from === next.from && range.to === next.to
+                  }
+                  onClick={() => {
+                    setRange(next);
+                    setDraft(next);
+                  }}
+                >
+                  Últimos {days} días
+                </button>
+              );
+            })}
+          </div>
           <div className="report-title">
             <small>PERÍODO CONTABLE · UTC</small>
             <h2>{account.name}</h2>
@@ -125,6 +148,20 @@ export function Report() {
                       </p>
                     </article>
                   ))}
+                </div>
+                <div className="report-mix">
+                  <b>Distribución por número de operaciones</b>
+                  <p>
+                    {summary.data.incomingCount} recibidas ·{" "}
+                    {summary.data.outgoingCount} enviadas
+                  </p>
+                  {summary.data.incomingCount + summary.data.outgoingCount >
+                    0 && (
+                    <div className="split" aria-hidden="true">
+                      <i style={{ flex: summary.data.incomingCount }} />
+                      <i style={{ flex: summary.data.outgoingCount }} />
+                    </div>
+                  )}
                 </div>
                 <button
                   className="secondary print-button"

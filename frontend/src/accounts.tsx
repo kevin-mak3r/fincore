@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { HiddenBalances } from "./privacy";
+import { useContext, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   useNavigate,
@@ -8,6 +9,7 @@ import {
 } from "react-router-dom";
 import {
   BarChart,
+  CartesianGrid,
   Bar,
   ResponsiveContainer,
   XAxis,
@@ -90,7 +92,11 @@ function Card({ account }: { account: Account }) {
       </div>
       <div className="cardbalance">
         <small>SALDO DISPONIBLE</small>
-        <h2>{money(account.balance, account.currency)}</h2>
+        <h2>
+          {useContext(HiddenBalances)
+            ? "••••••"
+            : money(account.balance, account.currency)}
+        </h2>
       </div>
       <div className="cardfoot">
         <code>•••• &nbsp; {account.id.slice(-6).toUpperCase()}</code>
@@ -136,22 +142,23 @@ export function Dashboard({ user }: { user: User }) {
     items = accounts.data || [],
     account = items.find((a) => a.id === selected) || items[0];
   const recent = useMovements(account?.id || "", 0, "", 20);
-  const chart = (recent.data?.items || [])
-    .reduce<{ day: string; entradas: number; salidas: number }[]>((data, t) => {
-      const day = new Date(t.createdAt).toLocaleDateString("es-PE", {
-        day: "numeric",
-        month: "short",
-        year: "2-digit",
-      });
-      let bin = data.find((x) => x.day === day);
-      if (!bin) {
-        bin = { day, entradas: 0, salidas: 0 };
-        data.push(bin);
-      }
-      bin[t.sourceId === account?.id ? "salidas" : "entradas"]++;
-      return data;
-    }, [])
-    .reverse();
+  const [daily, setDaily] = useState(false);
+  const transfers = [...(recent.data?.items || [])].reverse();
+  const chart = transfers.reduce<
+    { day: string; entradas: number; salidas: number; when: string }[]
+  >((bins, t, index) => {
+    const when = date(t.createdAt);
+    const day = daily ? t.createdAt.slice(0, 10) : String(index + 1);
+    let bin = daily ? bins.find((item) => item.day === day) : undefined;
+    if (!bin) {
+      bin = { day, entradas: 0, salidas: 0, when };
+      bins.push(bin);
+    }
+    bin[t.sourceId === account?.id ? "salidas" : "entradas"] += daily
+      ? 1
+      : Number(t.amount);
+    return bins;
+  }, []);
   return (
     <>
       <Hero
@@ -201,7 +208,12 @@ export function Dashboard({ user }: { user: User }) {
                 <h2>Actividad de la cuenta</h2>
               </div>
               <p className="muted">
-                Número de operaciones en los últimos 20 movimientos
+                {daily
+                  ? "Operaciones por día · UTC"
+                  : "Importes en " +
+                    account.currency +
+                    " · de anterior a reciente"}{" "}
+                · {transfers.length} de hasta 20
               </p>
               {recent.isLoading ? (
                 <Loading />
@@ -209,24 +221,59 @@ export function Dashboard({ user }: { user: User }) {
                 <ErrorBox error={recent.error} />
               ) : chart.length ? (
                 <>
+                  <div className="pills">
+                    <button
+                      aria-pressed={!daily}
+                      onClick={() => setDaily(false)}
+                    >
+                      Importes
+                    </button>
+                    <button aria-pressed={daily} onClick={() => setDaily(true)}>
+                      Por día
+                    </button>
+                  </div>
                   <div className="chart">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={chart} barGap={3}>
+                        <CartesianGrid
+                          vertical={false}
+                          stroke="var(--line)"
+                          strokeDasharray="4 4"
+                        />
                         <XAxis
                           dataKey="day"
-                          stroke="#919e94"
+                          tickFormatter={(v: string) =>
+                            daily ? v.slice(5) : v
+                          }
+                          stroke="var(--muted)"
                           tickLine={false}
                           axisLine={false}
                           fontSize={11}
                         />
                         <YAxis
                           allowDecimals={false}
-                          stroke="#919e94"
+                          stroke="var(--muted)"
                           axisLine={false}
                           tickLine={false}
-                          width={24}
+                          width={42}
+                          tickFormatter={(v: number) =>
+                            Intl.NumberFormat("es-PE", {
+                              notation: "compact",
+                            }).format(v)
+                          }
                         />
                         <Tooltip
+                          labelFormatter={(value) =>
+                            daily ? value : chart[Number(value) - 1]?.when
+                          }
+                          formatter={(v) =>
+                            daily
+                              ? String(v)
+                              : Number(v).toLocaleString("es-PE", {
+                                  style: "currency",
+                                  currency: account.currency,
+                                })
+                          }
                           contentStyle={{
                             background: "#1d2a24",
                             border: "1px solid #405347",
@@ -236,18 +283,20 @@ export function Dashboard({ user }: { user: User }) {
                         />
                         <Bar
                           isAnimationActive={false}
-                          maxBarSize={42}
+                          stackId={daily ? undefined : "importe"}
+                          maxBarSize={36}
                           dataKey="entradas"
                           name="Recibidas"
-                          fill="#c0ed8c"
+                          fill="var(--inflow)"
                           radius={[3, 3, 0, 0]}
                         />
                         <Bar
                           isAnimationActive={false}
-                          maxBarSize={42}
+                          stackId={daily ? undefined : "importe"}
+                          maxBarSize={36}
                           dataKey="salidas"
                           name="Enviadas"
-                          fill="#78bbaa"
+                          fill="var(--outflow)"
                           radius={[3, 3, 0, 0]}
                         />
                       </BarChart>

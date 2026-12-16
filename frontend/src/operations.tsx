@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { HiddenBalances } from "./privacy";
+import { useContext, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -59,8 +60,17 @@ export function Transfers({ user }: { user: User }) {
       amount: "",
     },
   });
+  const hidden = useContext(HiddenBalances);
+  const destination =
+    pending?.order.destinationId ?? form.watch("destinationId");
+  const own = accounts.data?.find(
+    (a) => a.id === destination?.trim().toLowerCase(),
+  );
   const selected = accounts.data?.find(
     (a) => a.id === (pending?.order.sourceId || form.watch("sourceId")),
+  );
+  const otherAccounts = accounts.data?.filter(
+    (a) => selected && a.id !== selected.id && a.currency === selected.currency,
   );
   function remember(v: Pending | null) {
     setPending(v);
@@ -98,7 +108,7 @@ export function Transfers({ user }: { user: User }) {
         title="Transferir dinero"
         detail="Envía fondos ficticios entre cuentas en la misma moneda."
       />
-      <section className="panel form-panel">
+      <section className="panel form-panel transfer-box">
         {receipt ? (
           <>
             <div className="successicon">
@@ -135,14 +145,22 @@ export function Transfers({ user }: { user: User }) {
           <>
             <small>PASO 2 DE 2</small>
             <h2>Revisa antes de confirmar</h2>
+            <div className="transfer-summary">
+              <small>{own ? "ENTRE MIS CUENTAS" : "DESTINO EXTERNO"}</small>
+              <h2>
+                {money(pending.order.amount, selected?.currency || "PEN")}
+              </h2>
+              <strong>{own ? own.name : "Titular sin verificar"}</strong>
+              <p>
+                {own
+                  ? "Cuenta propia · " + own.id.slice(-6).toUpperCase()
+                  : "Confirma el identificador con la persona destinataria antes de enviar."}
+              </p>
+            </div>
             <dl>
               {Object.entries({
                 Origen: selected?.name || pending.order.sourceId,
                 "Cuenta de destino": pending.order.destinationId,
-                Importe: money(
-                  pending.order.amount,
-                  selected?.currency || "PEN",
-                ),
               }).map(([k, v]) => (
                 <div key={k}>
                   <dt>{k}</dt>
@@ -199,12 +217,35 @@ export function Transfers({ user }: { user: User }) {
                   <option value="">Selecciona una cuenta</option>
                   {accounts.data.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name} · {money(a.balance, a.currency)}
+                      {a.name} ·{" "}
+                      {hidden ? a.currency : money(a.balance, a.currency)}
                     </option>
                   ))}
                 </select>
                 {form.formState.errors.sourceId?.message}
               </label>
+              {!!otherAccounts?.length && (
+                <div className="destinations">
+                  <small>ENVIAR A OTRA CUENTA PROPIA</small>
+                  {otherAccounts.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-pressed={own?.id === a.id}
+                      onClick={() =>
+                        form.setValue("destinationId", a.id, {
+                          shouldValidate: true,
+                        })
+                      }
+                    >
+                      <span>
+                        {a.name} · {a.id.slice(-6).toUpperCase()}
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  ))}
+                </div>
+              )}
               <label>
                 Identificador de destino
                 <input
@@ -227,7 +268,7 @@ export function Transfers({ user }: { user: User }) {
                 />
                 {form.formState.errors.amount?.message}
               </label>
-              {selected && (
+              {selected && !hidden && (
                 <p className="muted">
                   Disponible: {money(selected.balance, selected.currency)}
                 </p>

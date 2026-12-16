@@ -20,6 +20,7 @@ services:
   backend:
     build: ./backend
     environment:
+      FINCORE_DEMO_ACTIVITY: ${FINCORE_DEMO_ACTIVITY:-false}
       FINCORE_DEMO_PASSWORD: ${FINCORE_DEMO_PASSWORD:-}
       FINCORE_ADMIN_PASSWORD: ${FINCORE_ADMIN_PASSWORD:-}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/fincore_db
