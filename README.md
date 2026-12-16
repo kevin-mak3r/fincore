@@ -1,5 +1,17 @@
 # FinCore · Banca digital simulada
 
+**[Explorar la demo sin registro](https://fincore-kevin.pages.dev/demo)** · [Acceso con perfil](https://fincore-kevin.pages.dev/) · [CI](https://github.com/kevin-mak3r/fincore/actions/workflows/ci.yml)
+
+### Recorrido de dos minutos
+
+1. Abre la demo y revisa el saldo de la cuenta principal y sus doce movimientos.
+2. En **Transferir**, elige Cuenta principal y Fondo de reserva. Envía S/ 10,25 y confirma la operación.
+3. Comprueba el movimiento en **Movimientos** y el total actualizado en **Reportes**. Usa **Reiniciar** para recuperar el estado inicial.
+
+La demo usa datos ficticios en memoria, independientes por pestaña. Se reinicia al recargar. Las operaciones de esta vista no llegan a Spring Boot ni a Neon. El acceso con perfil sí usa la API y persiste los datos. Utiliza únicamente datos ficticios y una contraseña exclusiva. Si Render está en reposo, la primera conexión puede tardar alrededor de un minuto.
+
+Cloudflare Pages sirve React y reenvía /api/* a Render en Ohio. Flyway aplicó cuatro migraciones en Neon PostgreSQL 18. Las pruebas locales usan PostgreSQL 17. Los despliegues son manuales y la CI verifica los cambios de main y las solicitudes de incorporación.
+
 ¿Cómo demostrar que una transferencia se registró una sola vez, incluso si el navegador reintenta la solicitud? FinCore permite seguir la operación desde la interfaz hasta las dos partidas contables y contrastar el resultado con los saldos.
 
 **React y TypeScript · Spring Boot 4.2 · PostgreSQL 17 · Docker Compose**

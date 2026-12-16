@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowRight, CheckCircle2, ShieldCheck, ArrowLeft } from "lucide-react";
 import {
+  demo,
   api,
   ApiError,
   date,
@@ -50,7 +51,9 @@ export function Transfers({ user }: { user: User }) {
   const accounts = useAccounts(),
     client = useQueryClient(),
     storage = "fincore:transfer:" + user.id,
-    [pending, setPending] = useState<Pending | null>(() => prior(storage)),
+    [pending, setPending] = useState<Pending | null>(() =>
+      demo ? null : prior(storage),
+    ),
     [receipt, setReceipt] = useState<Transfer | null>(null);
   const form = useForm<Order>({
     resolver: zodResolver(schema),
@@ -74,6 +77,7 @@ export function Transfers({ user }: { user: User }) {
   );
   function remember(v: Pending | null) {
     setPending(v);
+    if (demo) return;
     try {
       if (v) sessionStorage.setItem(storage, JSON.stringify(v));
       else sessionStorage.removeItem(storage);

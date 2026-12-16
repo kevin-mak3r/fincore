@@ -1051,3 +1051,43 @@ dd {
     display: none;
   }
 }
+
+.demo-entry,
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #20392e;
+  color: #d4f8ac;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.demo-entry {
+  border: 1px solid #56765d;
+  border-radius: 12px;
+  min-height: 46px;
+  text-decoration: none;
+}
+.demo-entry:hover {
+  background: #2f4b39;
+}
+.demo-bar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  font-size: 13px;
+}
+.demo-bar span {
+  margin-right: auto;
+}
+.demo-bar a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 5px;
+}
+.boot p {
+  line-height: 1.6;
+  color: var(--muted);
+}

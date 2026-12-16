@@ -30,6 +30,7 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  demo,
   api,
   date,
   money,
@@ -472,8 +473,12 @@ export function History() {
             {account && (
               <a
                 className="secondary"
-                href={"/api/accounts/" + id + "/statement"}
-                download
+                href={
+                  demo
+                    ? demo.statement(id)
+                    : "/api/accounts/" + id + "/statement"
+                }
+                download={demo ? "fincore-demo.csv" : true}
               >
                 <Download size={16} />
                 Extracto CSV

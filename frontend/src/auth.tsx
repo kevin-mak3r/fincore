@@ -114,6 +114,9 @@ export function Auth() {
             <ArrowRight size={17} />
           </button>
         </form>
+        <a className="demo-entry" href="/demo">
+          Explorar demo sin registro <ArrowRight size={17} />
+        </a>
         <button
           className="link"
           onClick={() => {

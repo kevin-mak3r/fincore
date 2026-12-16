@@ -1,3 +1,4 @@
+import { createDemo } from "./demo";
 export interface User {
   id: string;
   email: string;
@@ -36,12 +37,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
+export const demo = /^\/demo\/?$/.test(window.location.pathname)
+  ? createDemo()
+  : null;
 export async function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
   key?: string,
 ): Promise<T> {
+  if (demo) return demo.request(path, method, body, key) as T;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
     const csrf = await api<{ token: string; headerName: string }>("/auth/csrf");
@@ -50,6 +55,10 @@ export async function api<T>(
     if (key) headers["Idempotency-Key"] = key;
   }
   const response = await fetch("/api" + path, {
+    signal:
+      path === "/me" && method === "GET"
+        ? AbortSignal.timeout(90000)
+        : undefined,
     method,
     headers,
     credentials: "same-origin",

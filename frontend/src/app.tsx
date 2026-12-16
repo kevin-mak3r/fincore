@@ -23,7 +23,7 @@ import {
   PanelLeft,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { api, ApiError, type User } from "./api";
+import { demo, api, ApiError, type User } from "./api";
 import { Accounts, Dashboard, Detail, History as Movements } from "./accounts";
 import { Admin, Profile, Transfers } from "./operations";
 import { Auth } from "./auth";
@@ -140,14 +140,35 @@ function Shell({ user }: { user: User }) {
               <i />
               Entorno simulado
             </div>
-            <button disabled={end.isPending} onClick={() => end.mutate()}>
+            <button
+              disabled={end.isPending}
+              onClick={() =>
+                demo ? window.location.assign("/") : end.mutate()
+              }
+            >
               <LogOut size={16} />
-              Cerrar sesión
+              {demo ? "Salir de la demo" : "Cerrar sesión"}
             </button>
             {end.isError && <ErrorBox error={end.error} />}
           </div>
         </aside>
         <div className="workspace" inert={open}>
+          {demo && (
+            <div className="demo-bar">
+              <span>Demo · Datos ficticios</span>
+              <a
+                href="/demo"
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.history.replaceState(null, "", "/demo");
+                  window.location.reload();
+                }}
+              >
+                Reiniciar
+              </a>
+              <a href="/">Salir</a>
+            </div>
+          )}
           <header className="top">
             <button
               ref={menuButton}
@@ -212,6 +233,27 @@ function Shell({ user }: { user: User }) {
     </HiddenBalances.Provider>
   );
 }
+function Startup() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 3500);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="boot">
+      <Brand />
+      <Loading />
+      <p aria-live="polite">
+        {slow
+          ? "El servidor se está activando. Puede tardar alrededor de un minuto. Puedes explorar la demo mientras tanto."
+          : "Comprobando tu sesión…"}
+      </p>
+      <a className="demo-entry" href="/demo">
+        Explorar demo sin registro
+      </a>
+    </div>
+  );
+}
 export function App() {
   const me = useQuery({
     queryKey: ["me"],
@@ -224,18 +266,15 @@ export function App() {
       }
     },
   });
-  if (me.isLoading)
-    return (
-      <div className="boot">
-        <Brand />
-        <Loading />
-      </div>
-    );
+  if (me.isLoading) return <Startup />;
   if (me.isError)
     return (
       <div className="boot">
         <Brand />
         <ErrorBox error={me.error} again={() => me.refetch()} />
+        <a className="demo-entry" href="/demo">
+          Explorar demo sin registro
+        </a>
       </div>
     );
   return me.data ? <Shell user={me.data} /> : <Auth />;
