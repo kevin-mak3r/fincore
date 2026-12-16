@@ -1,6 +1,6 @@
 # Componentes de terceros
 
-FinCore no tiene asignada una licencia de distribución pública para el código propio. La licencia de Spring Boot heredada en algunos informes Maven corresponde a ese componente. No se debe inferir de ella una licencia para FinCore.
+El código propio de FinCore se distribuye bajo la [licencia MIT](../LICENSE). Cada dependencia conserva su licencia original.
 
 ## Aplicación web
 

@@ -1,6 +1,6 @@
 # FinCore · Operación de la demo pública
 
-El [recorrido sin registro](https://fincore-kevin.pages.dev/demo) funciona en memoria. El [acceso con perfil](https://fincore-kevin.pages.dev/) utiliza Pages Functions, Render Free y Neon Free en Ohio. El repositorio permanece privado. La publicación es manual y el Blueprint es una referencia. El uso de un plan gratuito depende de las cuotas vigentes. Comprobarlas antes de autorizar cualquier alta.
+El [recorrido sin registro](https://fincore-kevin.pages.dev/demo) funciona en memoria. El [acceso con perfil](https://fincore-kevin.pages.dev/) utiliza Pages Functions, Render Free y Neon Free en Ohio. La publicación es manual y el Blueprint es una referencia. El uso de un plan gratuito depende de las cuotas vigentes. Comprobarlas antes de autorizar cualquier alta.
 
 ## Flujo con perfil
 
