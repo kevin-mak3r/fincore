@@ -1,0 +1,4 @@
+# Consultar FinCore con DBeaver
+Tras arrancar Compose, crea una conexión PostgreSQL a 127.0.0.1, puerto 55433, base fincore_db y usuario fincore_app. Obtén la contraseña de FINCORE_DB_PASSWORD en el .env local. Ponle el nombre «FinCore simulación». Abre un editor SQL en esa conexión y ejecuta primero SELECT current_database(), current_user; para comprobar la identidad de la sesión.
+
+Para explorar una transferencia, consulta transfers y sigue su id por ledger_transactions.transfer_id y ledger_entries.transaction_id. El campo delta indica la variación en cada cuenta. Ejecuta la consulta de conciliación de docs/FINANCIAL_TRANSACTIONS.md.

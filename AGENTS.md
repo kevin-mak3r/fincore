@@ -1,0 +1,2 @@
+# Desarrollo de FinCore
+Todos los saldos son ficticios. Mantener PostgreSQL y recursos Docker aislados con el nombre fincore. Usar DTO explícitos, dependencias por constructor, consultas parametrizadas y comprobación de titularidad en el servidor. Mantener los importes como BigDecimal y NUMERIC. Conservar las migraciones aplicadas y añadir versiones al cambiar el esquema. Verificar idempotencia, rollback y concurrencia en PostgreSQL. Prohibido versionar contraseñas, estados Terraform o desplegar sin autorización.

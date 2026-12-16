@@ -1,0 +1,66 @@
+name: Activar versión preparada
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fincore-aws-release
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: vars.ENABLE_AWS_RELEASE == 'true' && github.ref == 'refs/heads/main'
+    environment: fincore-promotion
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STATE_BUCKET: ${{ vars.FINCORE_STATE_BUCKET }}
+      WEB_BUCKET: ${{ vars.WEB_BUCKET }}
+      IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirmar que este commit tiene artefactos aprobados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh run list --workflow deploy.yml --commit "$GITHUB_SHA" --branch main --event workflow_dispatch --limit 1 --json conclusion --jq '.[0].conclusion')" = success
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.6
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PROMOTION_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Validar que el único cambio de infraestructura sea la revisión de la API
+        working-directory: infra/terraform
+        run: |
+          set -euo pipefail
+          test -n "$STATE_BUCKET"
+          repo="${IMAGE_REPOSITORY#*/}"
+          digest=$(aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          aws s3api head-object --bucket "$WEB_BUCKET" --key "releases/$GITHUB_SHA/index.html" >/dev/null
+          cp backend.s3.example backend_override.tf
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="key=fincore/demo.tfstate" -backend-config="region=$AWS_REGION" -backend-config=encrypt=true -backend-config=use_lockfile=true
+          test "$(terraform output -raw web_bucket)" = "$WEB_BUCKET"
+          test "$(terraform output -raw image_repository)" = "$IMAGE_REPOSITORY"
+          terraform plan -input=false -lock-timeout=2m -var="backend_digest=$digest" -out=release.tfplan
+          terraform show -json release.tfplan | jq -e '
+            [.resource_changes[] | select(.mode == "managed") | select(.change.actions != ["no-op"])] |
+            all(.address == "aws_ecs_express_gateway_service.api[0]" and .change.actions == ["update"])
+          '
+      - name: Actualizar la API y esperar al estado estable
+        working-directory: infra/terraform
+        run: terraform apply -input=false -lock-timeout=2m release.tfplan
+      - name: Activar recursos estáticos e invalidar caché
+        run: |
+          aws s3 sync "s3://$WEB_BUCKET/releases/$GITHUB_SHA/" "s3://$WEB_BUCKET/" --exclude index.html --only-show-errors
+          aws s3 cp "s3://$WEB_BUCKET/releases/$GITHUB_SHA/index.html" "s3://$WEB_BUCKET/index.html" --content-type text/html --cache-control no-cache --metadata-directive REPLACE --only-show-errors
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*' --query Invalidation.Id --output text

@@ -1,0 +1,4 @@
+# Copiar a backend_override.tf para la etapa autorizada con estado compartido.
+terraform {
+  backend "s3" {}
+}

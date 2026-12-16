@@ -1,0 +1,51 @@
+name: fincore
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: fincore_db
+      POSTGRES_PASSWORD: ${FINCORE_DB_ADMIN_PASSWORD:?Ejecuta scripts/configure.ps1}
+      FINCORE_DB_PASSWORD: ${FINCORE_DB_PASSWORD:?Ejecuta scripts/configure.ps1}
+    ports:
+      - "127.0.0.1:${FINCORE_DB_PORT:-55433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/01-app.sh:/docker-entrypoint-initdb.d/01-app.sh:ro
+    networks: [data, localdb]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d fincore_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      FINCORE_DEMO_PASSWORD: ${FINCORE_DEMO_PASSWORD:-}
+      FINCORE_ADMIN_PASSWORD: ${FINCORE_ADMIN_PASSWORD:-}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/fincore_db
+      SPRING_DATASOURCE_USERNAME: fincore_app
+      SPRING_DATASOURCE_PASSWORD: ${FINCORE_DB_PASSWORD:?Ejecuta scripts/configure.ps1}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data, web]
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FINCORE_WEB_PORT:-8184}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [web]
+    healthcheck:
+      test: ["CMD","wget","-q","--spider","http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 4s
+      retries: 6
+networks:
+  data:
+    internal: true
+  web: {}
+  localdb: {}
+volumes:
+  pgdata: {}

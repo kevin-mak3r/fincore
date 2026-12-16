@@ -1,0 +1,65 @@
+name: Publicar versión aprobada
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: fincore-aws-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: vars.ENABLE_AWS_RELEASE == 'true' && github.ref == 'refs/heads/main'
+    environment: fincore-demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY }}
+      WEB_BUCKET: ${{ vars.WEB_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar el mismo commit en integración continua
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --branch main --event push --limit 1 --json conclusion --jq '.[0].conclusion')" = success
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Empaquetar backend con certificado público de RDS
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o infra/aws/rds-global-bundle.pem
+          openssl crl2pkcs7 -nocrl -certfile infra/aws/rds-global-bundle.pem | openssl pkcs7 -print_certs -noout >/dev/null
+          docker build -t fincore-api:local backend
+          docker build -t "$IMAGE_REPOSITORY:$GITHUB_SHA" infra/aws
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Depositar imagen inmutable en ECR
+        run: |
+          registry="${IMAGE_REPOSITORY%%/*}"
+          repo="${IMAGE_REPOSITORY#*/}"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          digest=$(aws ecr list-images --repository-name "$repo" --filter tagStatus=TAGGED --query "imageIds[?imageTag=='$GITHUB_SHA'].imageDigest | [0]" --output text)
+          if [ "$digest" = None ]; then
+            docker push "$IMAGE_REPOSITORY:$GITHUB_SHA"
+            digest=$(aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)
+          fi
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "Versión candidata de ECS: \`$digest\`. Revisar el plan Terraform antes de promover." >> "$GITHUB_STEP_SUMMARY"
+      - name: Depositar frontend versionado para promoción
+        run: aws s3 sync frontend/dist/ "s3://$WEB_BUCKET/releases/$GITHUB_SHA/" --only-show-errors
